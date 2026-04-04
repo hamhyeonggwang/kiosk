@@ -1,7 +1,0 @@
-{
-  "name": "kiosk-trainer",
-  "private": true,
-  "scripts": {
-    "build": "true"
-  }
-}
