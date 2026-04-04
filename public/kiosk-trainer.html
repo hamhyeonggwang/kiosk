@@ -532,7 +532,7 @@ body {
   <div class="sidebar-section">
     <div class="sidebar-section-title">⚡ 난이도</div>
     <div class="diff-row">
-      <button class="diff-btn active easy" onclick="setDiff('easy', this)">쉬움</button>
+      <button class="diff-btn active easy" onclick="setDiff('easy', this)">기본</button>
       <button class="diff-btn medium" onclick="setDiff('medium', this)">보통</button>
       <button class="diff-btn hard" onclick="setDiff('hard', this)">어려움</button>
     </div>
@@ -603,7 +603,7 @@ body {
   <div class="topbar">
     <div class="app-logo">키오스크 훈련</div>
     <span class="scenario-tag" id="scenario-name">🛒 무인마트</span>
-    <span class="diff-tag easy" id="diff-tag">쉬움</span>
+    <span class="diff-tag easy" id="diff-tag">기본</span>
   </div>
 
   <!-- WM MISSION BAR -->
@@ -1301,7 +1301,7 @@ function setDiff(level, el) {
   
   const tag = document.getElementById('diff-tag');
   tag.className = `diff-tag ${level}`;
-  tag.textContent = { easy: '쉬움', medium: '보통', hard: '어려움' }[level];
+  tag.textContent = { easy: '기본', medium: '보통', hard: '어려움' }[level];
   
   setMission();
 }

@@ -4,5 +4,12 @@
   "installCommand": "",
   "buildCommand": "",
   "outputDirectory": "public",
-  "rewrites": [{ "source": "/", "destination": "/index.html" }]
+  "rewrites": [{ "source": "/", "destination": "/index.html" }],
+  "redirects": [
+    {
+      "source": "/kiosk-trainer-v2.html",
+      "destination": "/kiosk-trainer.html",
+      "permanent": false
+    }
+  ]
 }
