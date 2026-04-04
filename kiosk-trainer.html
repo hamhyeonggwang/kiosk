@@ -1,0 +1,1388 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>키오스크 훈련 앱 — 치료실용</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Gaegu:wght@700&display=swap" rel="stylesheet">
+<style>
+/* ===== CSS VARIABLES ===== */
+:root {
+  --bg: #FFF8F0;
+  --surface: #FFFFFF;
+  --primary: #FF6B35;
+  --primary-light: #FFE0D4;
+  --secondary: #4ECDC4;
+  --secondary-light: #D4F5F2;
+  --accent: #FFD166;
+  --accent-dark: #E8B800;
+  --purple: #9B5DE5;
+  --purple-light: #EDD9FF;
+  --green: #06D6A0;
+  --green-light: #C8F7EC;
+  --red: #EF233C;
+  --text: #1A1A2E;
+  --text-mid: #555570;
+  --text-light: #9999BB;
+  --border: #E8E0F0;
+  --shadow: 0 4px 20px rgba(0,0,0,0.08);
+  --shadow-lg: 0 8px 40px rgba(0,0,0,0.14);
+  --radius: 20px;
+  --radius-sm: 12px;
+  --sidebar-w: 300px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Nunito', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ===== SIDEBAR ===== */
+#sidebar {
+  position: fixed;
+  top: 0; right: 0;
+  width: var(--sidebar-w);
+  height: 100vh;
+  background: var(--text);
+  color: white;
+  z-index: 1000;
+  transform: translateX(0);
+  transition: transform 0.4s cubic-bezier(0.4,0,0.2,1);
+  display: flex;
+  flex-direction: column;
+  box-shadow: -4px 0 30px rgba(0,0,0,0.3);
+}
+#sidebar.hidden { transform: translateX(100%); }
+
+.sidebar-header {
+  padding: 24px 20px 16px;
+  border-bottom: 1px solid rgba(255,255,255,0.1);
+  display: flex; align-items: center; justify-content: space-between;
+}
+.sidebar-title { font-size: 14px; font-weight: 800; letter-spacing: 1px; opacity: 0.6; text-transform: uppercase; }
+.sidebar-close {
+  width: 32px; height: 32px; border-radius: 50%;
+  background: rgba(255,255,255,0.1);
+  border: none; color: white; cursor: pointer;
+  font-size: 18px; display: flex; align-items: center; justify-content: center;
+  transition: background 0.2s;
+}
+.sidebar-close:hover { background: rgba(255,255,255,0.2); }
+
+.sidebar-section { padding: 16px 20px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+.sidebar-section-title { font-size: 11px; font-weight: 700; letter-spacing: 1.5px; opacity: 0.45; text-transform: uppercase; margin-bottom: 12px; }
+
+/* Scenario selector */
+.scenario-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.scenario-btn {
+  padding: 10px 8px; border-radius: 12px; border: 2px solid rgba(255,255,255,0.1);
+  background: rgba(255,255,255,0.05); color: white;
+  font-family: 'Nunito', sans-serif; font-size: 12px; font-weight: 700;
+  cursor: pointer; text-align: center; transition: all 0.2s;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+}
+.scenario-btn:hover { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.3); }
+.scenario-btn.active { border-color: var(--accent); background: rgba(255,209,102,0.15); color: var(--accent); }
+.scenario-btn .s-icon { font-size: 20px; }
+
+/* Difficulty */
+.diff-row { display: flex; gap: 8px; }
+.diff-btn {
+  flex: 1; padding: 8px; border-radius: 10px;
+  border: 2px solid rgba(255,255,255,0.1);
+  background: rgba(255,255,255,0.05); color: white;
+  font-family: 'Nunito', sans-serif; font-size: 12px; font-weight: 700;
+  cursor: pointer; transition: all 0.2s; text-align: center;
+}
+.diff-btn.active.easy { border-color: var(--green); background: rgba(6,214,160,0.15); color: var(--green); }
+.diff-btn.active.medium { border-color: var(--accent); background: rgba(255,209,102,0.15); color: var(--accent); }
+.diff-btn.active.hard { border-color: var(--red); background: rgba(239,35,60,0.15); color: var(--red); }
+
+/* WM Options */
+.toggle-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.toggle-label { font-size: 13px; font-weight: 600; }
+.toggle-sub { font-size: 11px; opacity: 0.5; margin-top: 2px; }
+.toggle-switch {
+  width: 44px; height: 24px; border-radius: 12px;
+  background: rgba(255,255,255,0.15); cursor: pointer;
+  position: relative; transition: background 0.3s; flex-shrink: 0;
+  border: none;
+}
+.toggle-switch.on { background: var(--primary); }
+.toggle-switch::after {
+  content: ''; position: absolute;
+  top: 3px; left: 3px;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: white; transition: transform 0.3s;
+}
+.toggle-switch.on::after { transform: translateX(20px); }
+
+/* Stats */
+.stat-row { display: flex; gap: 8px; margin-bottom: 6px; }
+.stat-box {
+  flex: 1; background: rgba(255,255,255,0.07); border-radius: 10px;
+  padding: 10px; text-align: center;
+}
+.stat-val { font-size: 24px; font-weight: 900; color: var(--accent); }
+.stat-key { font-size: 10px; opacity: 0.5; font-weight: 600; }
+
+.sidebar-btn {
+  margin: 6px 20px; padding: 12px; border-radius: 12px;
+  border: 2px solid rgba(255,255,255,0.15);
+  background: transparent; color: white;
+  font-family: 'Nunito', sans-serif; font-size: 14px; font-weight: 700;
+  cursor: pointer; transition: all 0.2s; text-align: center;
+}
+.sidebar-btn:hover { background: rgba(255,255,255,0.1); }
+.sidebar-btn.primary { background: var(--primary); border-color: var(--primary); }
+.sidebar-btn.primary:hover { background: #e55a26; }
+
+/* ===== SIDEBAR TOGGLE BTN ===== */
+#toggle-sidebar {
+  position: fixed;
+  top: 20px; right: 20px;
+  z-index: 999;
+  width: 52px; height: 52px; border-radius: 16px;
+  background: var(--text); color: white;
+  border: none; cursor: pointer;
+  font-size: 22px;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: var(--shadow-lg);
+  transition: transform 0.2s, background 0.2s;
+}
+#toggle-sidebar:hover { transform: scale(1.08); background: #2d2d4e; }
+#toggle-sidebar.shifted { right: calc(var(--sidebar-w) + 16px); }
+
+/* ===== MAIN LAYOUT ===== */
+#main {
+  transition: margin-right 0.4s cubic-bezier(0.4,0,0.2,1);
+  min-height: 100vh;
+}
+#main.shifted { margin-right: var(--sidebar-w); }
+
+/* ===== TOP BAR ===== */
+.topbar {
+  padding: 20px 28px 0;
+  display: flex; align-items: center; gap: 16px;
+}
+.app-logo {
+  font-family: 'Gaegu', cursive;
+  font-size: 28px; color: var(--primary);
+  text-shadow: 2px 2px 0 var(--accent);
+}
+.scenario-tag {
+  background: var(--primary-light); color: var(--primary);
+  font-size: 13px; font-weight: 800; padding: 5px 14px; border-radius: 20px;
+}
+.diff-tag {
+  font-size: 12px; font-weight: 700; padding: 4px 12px; border-radius: 20px;
+}
+.diff-tag.easy { background: var(--green-light); color: var(--green); }
+.diff-tag.medium { background: #FFF3CD; color: var(--accent-dark); }
+.diff-tag.hard { background: #FFD7DC; color: var(--red); }
+
+/* ===== WM HINT BAR ===== */
+.wm-bar {
+  margin: 14px 28px;
+  background: var(--purple-light);
+  border-radius: var(--radius);
+  padding: 14px 20px;
+  display: flex; align-items: center; gap: 14px;
+  border: 2px solid var(--purple);
+  min-height: 52px;
+}
+.wm-bar-icon { font-size: 22px; flex-shrink: 0; }
+.wm-bar-label { font-size: 12px; font-weight: 700; color: var(--purple); opacity: 0.7; }
+.wm-bar-content { font-size: 15px; font-weight: 700; color: var(--purple); }
+.wm-bar.hidden-task { background: #F0F0F5; border-color: #CCC; }
+.wm-bar.hidden-task .wm-bar-content { filter: blur(6px); user-select: none; }
+.reveal-btn {
+  margin-left: auto; flex-shrink: 0;
+  padding: 6px 14px; border-radius: 10px;
+  background: var(--purple); color: white;
+  font-family: 'Nunito', sans-serif; font-size: 12px; font-weight: 700;
+  border: none; cursor: pointer;
+}
+
+/* ===== KIOSK SCREEN ===== */
+.kiosk-wrapper {
+  padding: 0 28px 28px;
+}
+.kiosk-frame {
+  background: var(--surface);
+  border-radius: 28px;
+  overflow: hidden;
+  box-shadow: var(--shadow-lg);
+  border: 3px solid var(--border);
+  min-height: 480px;
+}
+
+/* Progress steps */
+.step-bar {
+  padding: 16px 24px;
+  background: var(--text);
+  display: flex; align-items: center; gap: 0;
+}
+.step-item {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 12px; font-weight: 700; color: rgba(255,255,255,0.4);
+}
+.step-item.active { color: var(--accent); }
+.step-item.done { color: var(--green); }
+.step-dot {
+  width: 28px; height: 28px; border-radius: 50%;
+  background: rgba(255,255,255,0.1);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 900; flex-shrink: 0;
+}
+.step-item.active .step-dot { background: var(--accent); color: var(--text); }
+.step-item.done .step-dot { background: var(--green); color: white; }
+.step-line { flex: 1; height: 2px; background: rgba(255,255,255,0.1); margin: 0 6px; }
+.step-line.done { background: var(--green); }
+
+/* Screen content area */
+.screen-content { padding: 24px; }
+
+/* Category header */
+.screen-header {
+  display: flex; align-items: center; gap: 12px; margin-bottom: 20px;
+}
+.back-btn {
+  width: 40px; height: 40px; border-radius: 12px;
+  background: var(--bg); border: 2px solid var(--border);
+  font-size: 18px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s;
+}
+.back-btn:hover { background: var(--primary-light); border-color: var(--primary); }
+.screen-title { font-size: 22px; font-weight: 900; }
+.screen-subtitle { font-size: 13px; color: var(--text-mid); margin-top: 2px; }
+.item-count-badge {
+  margin-left: auto;
+  background: var(--primary); color: white;
+  font-size: 12px; font-weight: 800;
+  padding: 4px 12px; border-radius: 20px;
+}
+
+/* Product grid */
+.product-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.product-card {
+  background: var(--bg); border-radius: var(--radius);
+  padding: 16px 12px; text-align: center;
+  border: 2px solid var(--border); cursor: pointer;
+  transition: all 0.25s; position: relative;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+}
+.product-card:hover { transform: translateY(-3px); border-color: var(--primary); box-shadow: 0 6px 20px rgba(255,107,53,0.15); }
+.product-card.in-cart { border-color: var(--primary); background: var(--primary-light); }
+.product-emoji { font-size: 40px; line-height: 1; }
+.product-name { font-size: 13px; font-weight: 800; line-height: 1.3; }
+.product-price { font-size: 14px; font-weight: 900; color: var(--primary); }
+.product-badge {
+  position: absolute; top: -6px; right: -6px;
+  background: var(--primary); color: white;
+  width: 22px; height: 22px; border-radius: 50%;
+  font-size: 11px; font-weight: 900;
+  display: flex; align-items: center; justify-content: center;
+}
+
+/* Category grid */
+.cat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+.cat-card {
+  border-radius: var(--radius); padding: 24px 20px;
+  cursor: pointer; transition: all 0.25s;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
+  border: 2px solid transparent;
+  position: relative; overflow: hidden;
+}
+.cat-card::before {
+  content: '';
+  position: absolute; top: -30%; right: -10%;
+  width: 100px; height: 100px; border-radius: 50%;
+  opacity: 0.15;
+  background: rgba(255,255,255,0.5);
+}
+.cat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+.cat-emoji { font-size: 36px; }
+.cat-name { font-size: 16px; font-weight: 900; color: white; }
+.cat-desc { font-size: 12px; font-weight: 600; color: rgba(255,255,255,0.75); }
+
+/* Cart area */
+.cart-panel {
+  background: var(--bg); border-radius: var(--radius);
+  padding: 16px; border: 2px solid var(--border);
+  margin-top: 20px;
+}
+.cart-title {
+  font-size: 14px; font-weight: 800; color: var(--text-mid);
+  margin-bottom: 12px; display: flex; align-items: center; gap: 6px;
+}
+.cart-items { display: flex; flex-direction: column; gap: 8px; }
+.cart-item {
+  display: flex; align-items: center; gap: 10px;
+  background: white; border-radius: var(--radius-sm);
+  padding: 10px 12px; border: 1px solid var(--border);
+}
+.cart-item-emoji { font-size: 22px; }
+.cart-item-name { flex: 1; font-size: 13px; font-weight: 700; }
+.cart-item-qty {
+  display: flex; align-items: center; gap: 6px;
+}
+.qty-btn {
+  width: 26px; height: 26px; border-radius: 8px;
+  background: var(--bg); border: 1.5px solid var(--border);
+  font-size: 15px; font-weight: 900; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s;
+}
+.qty-btn:hover { background: var(--primary-light); border-color: var(--primary); }
+.qty-num { font-size: 14px; font-weight: 900; min-width: 20px; text-align: center; }
+.cart-item-price { font-size: 13px; font-weight: 900; color: var(--primary); min-width: 56px; text-align: right; }
+
+.total-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-top: 14px; padding-top: 14px;
+  border-top: 2px dashed var(--border);
+}
+.total-label { font-size: 16px; font-weight: 800; }
+.total-price { font-size: 24px; font-weight: 900; color: var(--primary); }
+
+/* Action buttons */
+.action-row {
+  display: flex; gap: 12px; margin-top: 20px;
+}
+.btn {
+  flex: 1; padding: 16px;
+  border-radius: var(--radius); border: none;
+  font-family: 'Nunito', sans-serif; font-size: 16px; font-weight: 900;
+  cursor: pointer; transition: all 0.2s;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.btn-outline {
+  background: transparent; border: 2px solid var(--border); color: var(--text-mid);
+}
+.btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+.btn-primary {
+  background: var(--primary); color: white;
+  box-shadow: 0 4px 16px rgba(255,107,53,0.35);
+}
+.btn-primary:hover { background: #e55a26; transform: translateY(-1px); }
+.btn-primary:disabled { background: #CCC; box-shadow: none; cursor: not-allowed; transform: none; }
+.btn-success {
+  background: var(--green); color: white;
+  box-shadow: 0 4px 16px rgba(6,214,160,0.35);
+}
+
+/* Payment screen */
+.payment-method-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pay-btn {
+  padding: 20px 16px; border-radius: var(--radius);
+  border: 3px solid var(--border);
+  background: var(--bg); cursor: pointer;
+  text-align: center; transition: all 0.25s;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+}
+.pay-btn:hover { border-color: var(--secondary); transform: translateY(-2px); }
+.pay-btn.selected { border-color: var(--secondary); background: var(--secondary-light); }
+.pay-emoji { font-size: 32px; }
+.pay-name { font-size: 14px; font-weight: 800; }
+
+/* Order complete */
+.complete-screen {
+  text-align: center; padding: 32px 24px;
+  display: flex; flex-direction: column; align-items: center; gap: 16px;
+}
+.complete-icon { font-size: 72px; animation: bounce 0.6s ease; }
+@keyframes bounce {
+  0% { transform: scale(0.3); opacity: 0; }
+  60% { transform: scale(1.2); }
+  100% { transform: scale(1); opacity: 1; }
+}
+.complete-title { font-size: 28px; font-weight: 900; color: var(--green); }
+.complete-sub { font-size: 15px; color: var(--text-mid); }
+.order-number { 
+  background: var(--green-light); color: var(--green);
+  font-size: 32px; font-weight: 900; padding: 12px 32px; border-radius: var(--radius);
+  border: 3px solid var(--green);
+}
+.complete-items {
+  width: 100%; background: var(--bg); border-radius: var(--radius);
+  padding: 16px; border: 2px solid var(--border);
+  text-align: left;
+}
+.complete-items-title { font-size: 12px; font-weight: 700; color: var(--text-light); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 1px; }
+.complete-item-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 0; border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+.complete-item-row:last-child { border-bottom: none; }
+
+/* ===== RECALL QUIZ ===== */
+.quiz-overlay {
+  position: fixed; inset: 0;
+  background: rgba(26,26,46,0.85); backdrop-filter: blur(6px);
+  z-index: 500; display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none; transition: opacity 0.3s;
+}
+.quiz-overlay.show { opacity: 1; pointer-events: all; }
+.quiz-box {
+  background: white; border-radius: 28px;
+  padding: 32px; max-width: 420px; width: 90%;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  transform: scale(0.9); transition: transform 0.3s;
+}
+.quiz-overlay.show .quiz-box { transform: scale(1); }
+.quiz-icon { font-size: 48px; text-align: center; margin-bottom: 8px; }
+.quiz-title { font-size: 22px; font-weight: 900; text-align: center; margin-bottom: 6px; }
+.quiz-sub { font-size: 14px; color: var(--text-mid); text-align: center; margin-bottom: 20px; }
+.quiz-choices { display: flex; flex-direction: column; gap: 10px; }
+.quiz-choice {
+  padding: 14px 18px; border-radius: var(--radius-sm);
+  border: 2px solid var(--border); cursor: pointer;
+  font-size: 15px; font-weight: 700;
+  transition: all 0.2s; background: var(--bg);
+  display: flex; align-items: center; gap: 10px;
+}
+.quiz-choice:hover { border-color: var(--primary); background: var(--primary-light); }
+.quiz-choice.correct { border-color: var(--green); background: var(--green-light); color: var(--green); }
+.quiz-choice.wrong { border-color: var(--red); background: #FFD7DC; color: var(--red); }
+.quiz-result { 
+  text-align: center; padding: 16px; border-radius: var(--radius-sm);
+  font-size: 16px; font-weight: 800; margin-top: 12px;
+  display: none;
+}
+.quiz-result.show { display: block; }
+.quiz-result.good { background: var(--green-light); color: var(--green); }
+.quiz-result.bad { background: #FFD7DC; color: var(--red); }
+
+/* ===== FEEDBACK TOAST ===== */
+.toast {
+  position: fixed; bottom: 32px; left: 50%;
+  transform: translateX(-50%) translateY(80px);
+  background: var(--text); color: white;
+  padding: 14px 24px; border-radius: 50px;
+  font-size: 15px; font-weight: 700;
+  z-index: 800; transition: transform 0.4s cubic-bezier(0.4,0,0.2,1);
+  white-space: nowrap; pointer-events: none;
+  display: flex; align-items: center; gap: 8px;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+
+/* ===== ANIMATIONS ===== */
+.fade-in { animation: fadeIn 0.35s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+.slide-in { animation: slideIn 0.3s ease; }
+@keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* responsive */
+@media (max-width: 600px) {
+  .product-grid { grid-template-columns: repeat(2, 1fr); }
+  .cat-grid { grid-template-columns: 1fr; }
+  .payment-method-grid { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<div id="sidebar">
+  <div class="sidebar-header">
+    <span class="sidebar-title">🛠 치료사 컨트롤</span>
+    <button class="sidebar-close" onclick="toggleSidebar()">✕</button>
+  </div>
+
+  <!-- Scenario -->
+  <div class="sidebar-section">
+    <div class="sidebar-section-title">📍 시나리오 선택</div>
+    <div class="scenario-grid">
+      <button class="scenario-btn active" data-scenario="mart" onclick="setScenario('mart', this)">
+        <span class="s-icon">🛒</span>무인마트
+      </button>
+      <button class="scenario-btn" data-scenario="icecream" onclick="setScenario('icecream', this)">
+        <span class="s-icon">🍦</span>아이스크림
+      </button>
+      <button class="scenario-btn" data-scenario="photo" onclick="setScenario('photo', this)">
+        <span class="s-icon">📸</span>인생네컷
+      </button>
+      <button class="scenario-btn" data-scenario="burger" onclick="setScenario('burger', this)">
+        <span class="s-icon">🍔</span>패스트푸드
+      </button>
+      <button class="scenario-btn" data-scenario="delivery" onclick="setScenario('delivery', this)">
+        <span class="s-icon">🛵</span>배달앱
+      </button>
+      <button class="scenario-btn" data-scenario="gov" onclick="setScenario('gov', this)">
+        <span class="s-icon">📄</span>민원발급
+      </button>
+    </div>
+  </div>
+
+  <!-- Difficulty -->
+  <div class="sidebar-section">
+    <div class="sidebar-section-title">⚡ 난이도</div>
+    <div class="diff-row">
+      <button class="diff-btn active easy" onclick="setDiff('easy', this)">쉬움</button>
+      <button class="diff-btn medium" onclick="setDiff('medium', this)">보통</button>
+      <button class="diff-btn hard" onclick="setDiff('hard', this)">어려움</button>
+    </div>
+  </div>
+
+  <!-- WM Options -->
+  <div class="sidebar-section">
+    <div class="sidebar-section-title">🧠 워킹메모리 옵션</div>
+    <div class="toggle-row">
+      <div>
+        <div class="toggle-label">목표 과제 제시</div>
+        <div class="toggle-sub">주문 전 미션 제시</div>
+      </div>
+      <button class="toggle-switch on" id="toggle-mission" onclick="toggleOpt('mission', this)"></button>
+    </div>
+    <div class="toggle-row">
+      <div>
+        <div class="toggle-label">지연 회상 퀴즈</div>
+        <div class="toggle-sub">결제 후 내용 테스트</div>
+      </div>
+      <button class="toggle-switch on" id="toggle-quiz" onclick="toggleOpt('quiz', this)"></button>
+    </div>
+    <div class="toggle-row">
+      <div>
+        <div class="toggle-label">과제 숨김 모드</div>
+        <div class="toggle-sub">기억 후 내용 가림</div>
+      </div>
+      <button class="toggle-switch" id="toggle-hide" onclick="toggleOpt('hide', this)"></button>
+    </div>
+    <div class="toggle-row">
+      <div>
+        <div class="toggle-label">오류 피드백</div>
+        <div class="toggle-sub">틀린 선택시 힌트</div>
+      </div>
+      <button class="toggle-switch on" id="toggle-feedback" onclick="toggleOpt('feedback', this)"></button>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="sidebar-section">
+    <div class="sidebar-section-title">📊 세션 기록</div>
+    <div class="stat-row">
+      <div class="stat-box">
+        <div class="stat-val" id="stat-trials">0</div>
+        <div class="stat-key">시도</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="stat-correct">0</div>
+        <div class="stat-key">정답</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val" id="stat-score">0%</div>
+        <div class="stat-key">정확도</div>
+      </div>
+    </div>
+  </div>
+
+  <button class="sidebar-btn primary" onclick="resetSession()">🔄 새 세션 시작</button>
+  <button class="sidebar-btn" onclick="showNotes()">📝 관찰 메모</button>
+</div>
+
+<!-- TOGGLE BTN -->
+<button id="toggle-sidebar" onclick="toggleSidebar()">⚙️</button>
+
+<!-- MAIN -->
+<div id="main" class="shifted">
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="app-logo">키오스크 훈련</div>
+    <span class="scenario-tag" id="scenario-name">🛒 무인마트</span>
+    <span class="diff-tag easy" id="diff-tag">쉬움</span>
+  </div>
+
+  <!-- WM MISSION BAR -->
+  <div class="wm-bar" id="wm-bar">
+    <span class="wm-bar-icon">🎯</span>
+    <div>
+      <div class="wm-bar-label">오늘의 미션</div>
+      <div class="wm-bar-content" id="wm-mission-text">우유 1개와 과자 2개를 사 오세요!</div>
+    </div>
+    <button class="reveal-btn" id="reveal-btn" onclick="revealMission()" style="display:none;">보기</button>
+  </div>
+
+  <!-- KIOSK FRAME -->
+  <div class="kiosk-wrapper">
+    <div class="kiosk-frame">
+      <!-- STEP BAR -->
+      <div class="step-bar" id="step-bar">
+        <!-- rendered by JS -->
+      </div>
+      <!-- SCREEN -->
+      <div class="screen-content fade-in" id="screen-content">
+        <!-- rendered by JS -->
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RECALL QUIZ OVERLAY -->
+<div class="quiz-overlay" id="quiz-overlay">
+  <div class="quiz-box">
+    <div class="quiz-icon">🧠</div>
+    <div class="quiz-title" id="quiz-title">기억해 볼까요?</div>
+    <div class="quiz-sub" id="quiz-sub">아까 주문한 내용을 떠올려 보세요!</div>
+    <div class="quiz-choices" id="quiz-choices"></div>
+    <div class="quiz-result" id="quiz-result"></div>
+    <button class="btn btn-primary" id="quiz-next-btn" onclick="closeQuiz()" style="margin-top:16px; display:none; width:100%;">다음으로 →</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">✅ 장바구니에 추가됐어요!</div>
+
+<script>
+// ===== STATE =====
+const state = {
+  scenario: 'mart',
+  difficulty: 'easy',
+  step: 0,
+  cart: [],
+  selectedCategory: null,
+  selectedPayment: null,
+  mission: null,
+  options: {
+    mission: true,
+    quiz: true,
+    hide: false,
+    feedback: true
+  },
+  stats: { trials: 0, correct: 0 }
+};
+
+// ===== SCENARIOS DATA =====
+const scenarios = {
+  mart: {
+    name: '🛒 무인마트',
+    steps: ['카테고리', '상품선택', '장바구니', '결제', '완료'],
+    categories: [
+      { id: 'snack', name: '과자/음료', emoji: '🍪', color: '#FF9F43', desc: '인기 간식들' },
+      { id: 'dairy', name: '유제품', emoji: '🥛', color: '#4ECDC4', desc: '신선한 유제품' },
+      { id: 'fruit', name: '과일/채소', emoji: '🍎', color: '#06D6A0', desc: '건강한 먹거리' },
+      { id: 'instant', name: '즉석식품', emoji: '🍜', color: '#9B5DE5', desc: '간편한 한끼' }
+    ],
+    products: {
+      snack: [
+        { id: 's1', name: '포카칩', emoji: '🥔', price: 1500 },
+        { id: 's2', name: '꼬깔콘', emoji: '🌽', price: 1200 },
+        { id: 's3', name: '초코파이', emoji: '🍫', price: 800 },
+        { id: 's4', name: '새우깡', emoji: '🦐', price: 1000 },
+        { id: 's5', name: '콜라', emoji: '🥤', price: 1500 },
+        { id: 's6', name: '오렌지주스', emoji: '🍊', price: 2000 },
+      ],
+      dairy: [
+        { id: 'd1', name: '우유', emoji: '🥛', price: 2500 },
+        { id: 'd2', name: '딸기우유', emoji: '🍓', price: 1800 },
+        { id: 'd3', name: '요거트', emoji: '🫙', price: 1500 },
+        { id: 'd4', name: '치즈', emoji: '🧀', price: 3000 },
+        { id: 'd5', name: '아이스크림', emoji: '🍦', price: 1200 },
+        { id: 'd6', name: '초코우유', emoji: '🍫', price: 1800 },
+      ],
+      fruit: [
+        { id: 'f1', name: '사과', emoji: '🍎', price: 1500 },
+        { id: 'f2', name: '바나나', emoji: '🍌', price: 1200 },
+        { id: 'f3', name: '귤', emoji: '🍊', price: 800 },
+        { id: 'f4', name: '포도', emoji: '🍇', price: 3000 },
+        { id: 'f5', name: '당근', emoji: '🥕', price: 900 },
+        { id: 'f6', name: '오이', emoji: '🥒', price: 700 },
+      ],
+      instant: [
+        { id: 'i1', name: '신라면', emoji: '🍜', price: 1200 },
+        { id: 'i2', name: '삼각김밥', emoji: '🍙', price: 1000 },
+        { id: 'i3', name: '편의점도시락', emoji: '🍱', price: 4500 },
+        { id: 'i4', name: '컵라면', emoji: '🥡', price: 1300 },
+        { id: 'i5', name: '핫도그', emoji: '🌭', price: 2000 },
+        { id: 'i6', name: '만두', emoji: '🥟', price: 3500 },
+      ]
+    },
+    missions: {
+      easy: ['우유 1개를 사 오세요!', '사과 2개를 사 오세요!', '콜라 1개를 사 오세요!'],
+      medium: ['우유 1개와 과자 1개를 사 오세요!', '사과와 바나나를 각각 1개씩 사 오세요!', '신라면과 삼각김밥을 사 오세요!'],
+      hard: ['우유 1개, 과자 2개, 바나나 1개를 사 오세요!', '음료수 2종류와 과일 1개를 사 오세요!', '5000원 이내로 간식 3가지를 골라보세요!']
+    },
+    paymentMethods: ['💳 카드', '📱 삼성페이', '💵 현금', '📲 카카오페이']
+  },
+  icecream: {
+    name: '🍦 무인아이스크림',
+    steps: ['종류선택', '맛/사이즈', '수량', '결제', '완료'],
+    categories: [
+      { id: 'soft', name: '소프트콘', emoji: '🍦', color: '#FF6B9D', desc: '부드러운 아이스크림' },
+      { id: 'bar', name: '아이스바', emoji: '🍧', color: '#4ECDC4', desc: '시원한 아이스바' },
+      { id: 'cup', name: '컵아이스', emoji: '🍨', color: '#9B5DE5', desc: '컵에 담긴 아이스크림' },
+      { id: 'sand', name: '아이스샌드', emoji: '🍪', color: '#FF9F43', desc: '쿠키 사이 아이스크림' }
+    ],
+    products: {
+      soft: [
+        { id: 'ic1', name: '바닐라콘', emoji: '🍦', price: 1500 },
+        { id: 'ic2', name: '초코콘', emoji: '🍫', price: 1500 },
+        { id: 'ic3', name: '딸기콘', emoji: '🍓', price: 1800 },
+        { id: 'ic4', name: '믹스콘', emoji: '🌈', price: 1800 },
+      ],
+      bar: [
+        { id: 'ib1', name: '수박바', emoji: '🍉', price: 800 },
+        { id: 'ib2', name: '메로나', emoji: '🍈', price: 800 },
+        { id: 'ib3', name: '죠스바', emoji: '🦈', price: 800 },
+        { id: 'ib4', name: '누가바', emoji: '🍬', price: 1200 },
+      ],
+      cup: [
+        { id: 'ic1', name: '민트초코컵', emoji: '🌿', price: 2500 },
+        { id: 'ic2', name: '쿠앤크컵', emoji: '🍪', price: 2500 },
+        { id: 'ic3', name: '녹차컵', emoji: '🍵', price: 2000 },
+        { id: 'ic4', name: '망고컵', emoji: '🥭', price: 2800 },
+      ],
+      sand: [
+        { id: 'is1', name: '초코샌드', emoji: '🍫', price: 1500 },
+        { id: 'is2', name: '바닐라샌드', emoji: '🍪', price: 1500 },
+        { id: 'is3', name: '딸기샌드', emoji: '🍓', price: 1800 },
+        { id: 'is4', name: '오레오샌드', emoji: '⚫', price: 2000 },
+      ]
+    },
+    missions: {
+      easy: ['수박바 1개를 사 오세요!', '바닐라콘 1개를 사 오세요!', '메로나 1개를 사 오세요!'],
+      medium: ['아이스바 2가지를 골라 사 오세요!', '소프트콘과 아이스바를 1개씩 사 오세요!'],
+      hard: ['3000원 이내로 아이스크림을 골라보세요!', '서로 다른 종류로 3개를 골라보세요!']
+    },
+    paymentMethods: ['💳 카드', '📱 삼성페이', '💵 현금', '📲 카카오페이']
+  },
+  photo: {
+    name: '📸 인생네컷',
+    steps: ['컨셉선택', '배경/필터', '옵션', '결제', '완료'],
+    categories: [
+      { id: 'cute', name: '귀여운', emoji: '🌸', color: '#FF9F43', desc: '봄꽃 & 파스텔' },
+      { id: 'cool', name: '쿨시크', emoji: '🖤', color: '#2D2D4E', desc: '모노크롬 스타일' },
+      { id: 'fun', name: '펀펀', emoji: '🎉', color: '#9B5DE5', desc: '팝아트 & 컬러풀' },
+      { id: 'retro', name: '레트로', emoji: '📷', color: '#4ECDC4', desc: '필름 감성' }
+    ],
+    products: {
+      cute: [
+        { id: 'p1', name: '봄꽃 프레임', emoji: '🌸', price: 4000 },
+        { id: 'p2', name: '파스텔 배경', emoji: '🌈', price: 4000 },
+        { id: 'p3', name: '하트 스티커', emoji: '💕', price: 4500 },
+        { id: 'p4', name: '토끼 귀 필터', emoji: '🐰', price: 4500 },
+      ],
+      cool: [
+        { id: 'p5', name: '블랙앤화이트', emoji: '🖤', price: 4000 },
+        { id: 'p6', name: '네온 테두리', emoji: '💫', price: 4500 },
+        { id: 'p7', name: '그라데이션', emoji: '🌙', price: 4000 },
+        { id: 'p8', name: '빈티지 필름', emoji: '📽️', price: 5000 },
+      ],
+      fun: [
+        { id: 'p9', name: '무지개 폭탄', emoji: '🌈', price: 4500 },
+        { id: 'p10', name: '팝아트', emoji: '🎨', price: 5000 },
+        { id: 'p11', name: '글리터', emoji: '✨', price: 4500 },
+        { id: 'p12', name: '파티 테마', emoji: '🎉', price: 4500 },
+      ],
+      retro: [
+        { id: 'p13', name: '필름카메라', emoji: '📷', price: 5000 },
+        { id: 'p14', name: '빈티지 틴트', emoji: '🎞️', price: 4500 },
+        { id: 'p15', name: '90s 감성', emoji: '📻', price: 4500 },
+        { id: 'p16', name: '옛날 사진관', emoji: '🏮', price: 5000 },
+      ]
+    },
+    missions: {
+      easy: ['귀여운 컨셉으로 사진을 찍어보세요!', '레트로 컨셉을 골라보세요!'],
+      medium: ['봄꽃 프레임으로 4장 찍기!', '쿨시크 컨셉의 필름 카메라 테마 고르기!'],
+      hard: ['원하는 컨셉으로 고르고 총금액 4500원 이하로!']
+    },
+    paymentMethods: ['💳 카드', '📱 삼성페이', '💵 현금', '📲 카카오페이']
+  },
+  burger: {
+    name: '🍔 패스트푸드',
+    steps: ['메뉴', '사이드/음료', '세트옵션', '결제', '완료'],
+    categories: [
+      { id: 'burger', name: '버거', emoji: '🍔', color: '#FF6B35', desc: '맛있는 버거들' },
+      { id: 'side', name: '사이드', emoji: '🍟', color: '#FFD166', desc: '감자튀김 & 사이드' },
+      { id: 'drink', name: '음료', emoji: '🥤', color: '#4ECDC4', desc: '시원한 음료' },
+      { id: 'dessert', name: '디저트', emoji: '🍦', color: '#FF9F43', desc: '달콤한 마무리' }
+    ],
+    products: {
+      burger: [
+        { id: 'b1', name: '치즈버거', emoji: '🍔', price: 4500 },
+        { id: 'b2', name: '불고기버거', emoji: '🥩', price: 5000 },
+        { id: 'b3', name: '치킨버거', emoji: '🍗', price: 4800 },
+        { id: 'b4', name: '새우버거', emoji: '🦐', price: 5200 },
+        { id: 'b5', name: '더블버거', emoji: '🍔', price: 6500 },
+        { id: 'b6', name: '베이컨버거', emoji: '🥓', price: 5800 },
+      ],
+      side: [
+        { id: 'sd1', name: '감자튀김(S)', emoji: '🍟', price: 2000 },
+        { id: 'sd2', name: '감자튀김(L)', emoji: '🍟', price: 2800 },
+        { id: 'sd3', name: '어니언링', emoji: '🧅', price: 2500 },
+        { id: 'sd4', name: '치즈스틱', emoji: '🧀', price: 2800 },
+        { id: 'sd5', name: '너겟4개', emoji: '🍗', price: 2200 },
+        { id: 'sd6', name: '코울슬로', emoji: '🥗', price: 1500 },
+      ],
+      drink: [
+        { id: 'dr1', name: '콜라(S)', emoji: '🥤', price: 1500 },
+        { id: 'dr2', name: '콜라(L)', emoji: '🥤', price: 2000 },
+        { id: 'dr3', name: '오렌지주스', emoji: '🍊', price: 2000 },
+        { id: 'dr4', name: '사이다', emoji: '🫧', price: 1500 },
+        { id: 'dr5', name: '아이스티', emoji: '🍵', price: 1800 },
+        { id: 'dr6', name: '물', emoji: '💧', price: 500 },
+      ],
+      dessert: [
+        { id: 'de1', name: '아이스크림', emoji: '🍦', price: 1000 },
+        { id: 'de2', name: '애플파이', emoji: '🥧', price: 1500 },
+        { id: 'de3', name: '초코선데', emoji: '🍫', price: 2000 },
+        { id: 'de4', name: '딸기선데', emoji: '🍓', price: 2000 },
+      ]
+    },
+    missions: {
+      easy: ['치즈버거 1개와 콜라 1개를 주문하세요!', '불고기버거 세트를 주문해보세요!'],
+      medium: ['버거, 감자튀김, 음료를 각각 1개씩 주문하세요!', '치킨버거와 어니언링, 아이스티를 주문하세요!'],
+      hard: ['10000원 이내로 버거세트를 맞춰보세요!', '버거 1개, 사이드 2가지, 음료 1개를 주문하세요!']
+    },
+    paymentMethods: ['💳 카드', '📱 삼성페이', '💵 현금', '📲 카카오페이']
+  },
+  delivery: {
+    name: '🛵 배달앱',
+    steps: ['음식선택', '옵션선택', '장바구니', '주문확인', '완료'],
+    categories: [
+      { id: 'korean', name: '한식', emoji: '🍚', color: '#FF6B35', desc: '든든한 한식' },
+      { id: 'chinese', name: '중식', emoji: '🥡', color: '#9B5DE5', desc: '인기 중화요리' },
+      { id: 'pizza', name: '피자/치킨', emoji: '🍕', color: '#FFD166', desc: '치킨&피자' },
+      { id: 'cafe', name: '카페/디저트', emoji: '☕', color: '#4ECDC4', desc: '달콤한 디저트' }
+    ],
+    products: {
+      korean: [
+        { id: 'k1', name: '김치찌개', emoji: '🥘', price: 8000 },
+        { id: 'k2', name: '비빔밥', emoji: '🍚', price: 9000 },
+        { id: 'k3', name: '된장찌개', emoji: '🍲', price: 7500 },
+        { id: 'k4', name: '갈비탕', emoji: '🥩', price: 12000 },
+      ],
+      chinese: [
+        { id: 'c1', name: '짜장면', emoji: '🍜', price: 7000 },
+        { id: 'c2', name: '짬뽕', emoji: '🍜', price: 8000 },
+        { id: 'c3', name: '탕수육', emoji: '🥩', price: 18000 },
+        { id: 'c4', name: '볶음밥', emoji: '🍚', price: 9000 },
+      ],
+      pizza: [
+        { id: 'p1', name: '치즈피자', emoji: '🍕', price: 18000 },
+        { id: 'p2', name: '후라이드치킨', emoji: '🍗', price: 18000 },
+        { id: 'p3', name: '양념치킨', emoji: '🍗', price: 19000 },
+        { id: 'p4', name: '불고기피자', emoji: '🍕', price: 20000 },
+      ],
+      cafe: [
+        { id: 'cf1', name: '아메리카노', emoji: '☕', price: 4500 },
+        { id: 'cf2', name: '케이크', emoji: '🎂', price: 7000 },
+        { id: 'cf3', name: '마카롱', emoji: '🎀', price: 2500 },
+        { id: 'cf4', name: '버블티', emoji: '🧋', price: 5500 },
+      ]
+    },
+    missions: {
+      easy: ['짜장면 1개를 주문하세요!', '아메리카노를 주문해보세요!'],
+      medium: ['짜장면과 짬뽕을 1개씩 주문하세요!', '피자와 음료를 주문하세요!'],
+      hard: ['30000원 이내로 가족 식사를 주문하세요!']
+    },
+    paymentMethods: ['💳 카드', '📱 카카오페이', '📲 네이버페이', '💵 만나서 결제']
+  },
+  gov: {
+    name: '📄 민원발급',
+    steps: ['서류선택', '정보확인', '수량선택', '결제', '완료'],
+    categories: [
+      { id: 'cert', name: '증명서', emoji: '📋', color: '#4ECDC4', desc: '각종 증명서' },
+      { id: 'reg', name: '등록서류', emoji: '📝', color: '#9B5DE5', desc: '등록 관련 서류' },
+      { id: 'id', name: '신분서류', emoji: '🪪', color: '#FF6B35', desc: '신분 관련 서류' },
+      { id: 'tax', name: '세금서류', emoji: '💰', color: '#06D6A0', desc: '세금 관련 서류' }
+    ],
+    products: {
+      cert: [
+        { id: 'g1', name: '주민등록등본', emoji: '📋', price: 400 },
+        { id: 'g2', name: '주민등록초본', emoji: '📋', price: 400 },
+        { id: 'g3', name: '가족관계증명서', emoji: '👨‍👩‍👧', price: 1000 },
+        { id: 'g4', name: '건강보험확인서', emoji: '🏥', price: 0 },
+      ],
+      reg: [
+        { id: 'r1', name: '건물등기부등본', emoji: '🏠', price: 1000 },
+        { id: 'r2', name: '토지대장', emoji: '🗺️', price: 500 },
+        { id: 'r3', name: '사업자등록증명', emoji: '🏢', price: 0 },
+        { id: 'r4', name: '법인등기부등본', emoji: '📊', price: 1200 },
+      ],
+      id: [
+        { id: 'i1', name: '인감증명서', emoji: '🔏', price: 600 },
+        { id: 'i2', name: '신원확인서', emoji: '🪪', price: 0 },
+        { id: 'i3', name: '출입국사실증명', emoji: '✈️', price: 2000 },
+        { id: 'i4', name: '병적증명서', emoji: '🎖️', price: 1000 },
+      ],
+      tax: [
+        { id: 't1', name: '납세증명서', emoji: '💰', price: 0 },
+        { id: 't2', name: '소득확인증명', emoji: '📈', price: 0 },
+        { id: 't3', name: '재산세납부증명', emoji: '🏡', price: 0 },
+        { id: 't4', name: '부가세과세표준', emoji: '📊', price: 0 },
+      ]
+    },
+    missions: {
+      easy: ['주민등록등본 1부를 발급하세요!', '가족관계증명서를 발급해보세요!'],
+      medium: ['주민등록등본 2부와 초본 1부를 발급하세요!'],
+      hard: ['등본 2부, 가족관계증명서 1부를 총 1200원에 발급하세요!']
+    },
+    paymentMethods: ['💳 카드', '📱 삼성페이', '💵 현금', '💳 체크카드']
+  }
+};
+
+// ===== RENDER HELPERS =====
+function renderStepBar() {
+  const sc = scenarios[state.scenario];
+  const bar = document.getElementById('step-bar');
+  bar.innerHTML = sc.steps.map((s, i) => {
+    const cls = i < state.step ? 'done' : i === state.step ? 'active' : '';
+    const dot = i < state.step ? '✓' : i + 1;
+    const line = i < sc.steps.length - 1 ? `<div class="step-line ${i < state.step ? 'done' : ''}"></div>` : '';
+    return `<div class="step-item ${cls}"><div class="step-dot">${dot}</div><span>${s}</span></div>${line}`;
+  }).join('');
+}
+
+function getTotal() {
+  return state.cart.reduce((sum, item) => sum + item.price * item.qty, 0);
+}
+
+function fmt(n) { return n.toLocaleString() + '원'; }
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.innerHTML = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ===== SCREENS =====
+function renderScreen() {
+  renderStepBar();
+  const el = document.getElementById('screen-content');
+  el.className = 'screen-content fade-in';
+  
+  const sc = scenarios[state.scenario];
+  
+  if (state.step === 0) renderCategoryScreen(el, sc);
+  else if (state.step === 1) renderProductScreen(el, sc);
+  else if (state.step === 2) renderCartScreen(el, sc);
+  else if (state.step === 3) renderPaymentScreen(el, sc);
+  else if (state.step === 4) renderCompleteScreen(el, sc);
+}
+
+function renderCategoryScreen(el, sc) {
+  el.innerHTML = `
+    <div class="screen-header">
+      <div>
+        <div class="screen-title">${sc.name}</div>
+        <div class="screen-subtitle">어떤 걸 주문할까요?</div>
+      </div>
+    </div>
+    <div class="cat-grid">
+      ${sc.categories.map(c => `
+        <div class="cat-card" style="background:linear-gradient(135deg,${c.color},${c.color}CC)" onclick="selectCategory('${c.id}')">
+          <span class="cat-emoji">${c.emoji}</span>
+          <div class="cat-name">${c.name}</div>
+          <div class="cat-desc">${c.desc}</div>
+        </div>
+      `).join('')}
+    </div>
+    ${state.cart.length > 0 ? `
+      <div class="action-row">
+        <button class="btn btn-primary" onclick="goStep(2)">🛒 장바구니 보기 (${state.cart.length})</button>
+      </div>
+    ` : ''}
+  `;
+}
+
+function renderProductScreen(el, sc) {
+  const cat = sc.categories.find(c => c.id === state.selectedCategory);
+  const products = sc.products[state.selectedCategory] || [];
+  el.innerHTML = `
+    <div class="screen-header">
+      <button class="back-btn" onclick="goStep(0)">←</button>
+      <div>
+        <div class="screen-title">${cat?.emoji} ${cat?.name}</div>
+        <div class="screen-subtitle">원하는 상품을 선택하세요</div>
+      </div>
+      ${state.cart.length > 0 ? `<span class="item-count-badge">🛒 ${state.cart.length}</span>` : ''}
+    </div>
+    <div class="product-grid">
+      ${products.map(p => {
+        const inCart = state.cart.find(c => c.id === p.id);
+        return `
+          <div class="product-card ${inCart ? 'in-cart' : ''}" onclick="addToCart('${p.id}')">
+            ${inCart ? `<div class="product-badge">${inCart.qty}</div>` : ''}
+            <div class="product-emoji">${p.emoji}</div>
+            <div class="product-name">${p.name}</div>
+            <div class="product-price">${fmt(p.price)}</div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+    <div class="action-row" style="margin-top:20px">
+      <button class="btn btn-outline" onclick="goStep(0)">← 카테고리</button>
+      <button class="btn btn-primary" onclick="goStep(2)" ${state.cart.length === 0 ? 'disabled' : ''}>
+        장바구니 →
+      </button>
+    </div>
+  `;
+}
+
+function renderCartScreen(el, sc) {
+  if (state.cart.length === 0) {
+    el.innerHTML = `
+      <div class="complete-screen">
+        <div class="complete-icon">🛒</div>
+        <div class="complete-title" style="color:var(--text-mid)">장바구니가 비어있어요</div>
+        <div class="complete-sub">상품을 먼저 선택해주세요!</div>
+        <button class="btn btn-primary" onclick="goStep(0)" style="max-width:240px">상품 고르러 가기 →</button>
+      </div>
+    `;
+    return;
+  }
+  el.innerHTML = `
+    <div class="screen-header">
+      <button class="back-btn" onclick="goStep(0)">←</button>
+      <div>
+        <div class="screen-title">🛒 장바구니</div>
+        <div class="screen-subtitle">주문 내용을 확인하세요</div>
+      </div>
+    </div>
+    <div class="cart-items">
+      ${state.cart.map(item => `
+        <div class="cart-item">
+          <span class="cart-item-emoji">${item.emoji}</span>
+          <span class="cart-item-name">${item.name}</span>
+          <div class="cart-item-qty">
+            <button class="qty-btn" onclick="changeQty('${item.id}', -1)">−</button>
+            <span class="qty-num">${item.qty}</span>
+            <button class="qty-btn" onclick="changeQty('${item.id}', 1)">+</button>
+          </div>
+          <span class="cart-item-price">${fmt(item.price * item.qty)}</span>
+        </div>
+      `).join('')}
+    </div>
+    <div class="total-bar">
+      <span class="total-label">합계</span>
+      <span class="total-price">${fmt(getTotal())}</span>
+    </div>
+    <div class="action-row">
+      <button class="btn btn-outline" onclick="goStep(0)">← 더 담기</button>
+      <button class="btn btn-primary" onclick="goStep(3)">결제하기 →</button>
+    </div>
+  `;
+}
+
+function renderPaymentScreen(el, sc) {
+  el.innerHTML = `
+    <div class="screen-header">
+      <button class="back-btn" onclick="goStep(2)">←</button>
+      <div>
+        <div class="screen-title">💳 결제 방법</div>
+        <div class="screen-subtitle">결제 수단을 선택하세요</div>
+      </div>
+    </div>
+    <div style="text-align:center; margin-bottom:20px">
+      <div style="font-size:13px;color:var(--text-mid);margin-bottom:4px">결제 금액</div>
+      <div style="font-size:36px;font-weight:900;color:var(--primary)">${fmt(getTotal())}</div>
+    </div>
+    <div class="payment-method-grid">
+      ${sc.paymentMethods.map((m, i) => `
+        <div class="pay-btn ${state.selectedPayment === i ? 'selected' : ''}" onclick="selectPayment(${i})">
+          <div class="pay-emoji">${m.split(' ')[0]}</div>
+          <div class="pay-name">${m.split(' ').slice(1).join(' ')}</div>
+        </div>
+      `).join('')}
+    </div>
+    <div class="action-row" style="margin-top:20px">
+      <button class="btn btn-outline" onclick="goStep(2)">← 취소</button>
+      <button class="btn btn-success" onclick="completePurchase()" ${state.selectedPayment === null ? 'disabled' : ''}>
+        ✓ 결제 완료
+      </button>
+    </div>
+  `;
+}
+
+function renderCompleteScreen(el, sc) {
+  const orderNum = Math.floor(Math.random() * 90 + 10);
+  el.innerHTML = `
+    <div class="complete-screen">
+      <div class="complete-icon">🎉</div>
+      <div class="complete-title">주문 완료!</div>
+      <div class="complete-sub">주문이 성공적으로 접수됐어요</div>
+      <div class="order-number">번호표 #${orderNum}</div>
+      <div class="complete-items">
+        <div class="complete-items-title">주문 내역</div>
+        ${state.cart.map(item => `
+          <div class="complete-item-row">
+            <span>${item.emoji} ${item.name} × ${item.qty}</span>
+            <span style="font-weight:800">${fmt(item.price * item.qty)}</span>
+          </div>
+        `).join('')}
+        <div class="complete-item-row" style="margin-top:6px;padding-top:10px;border-top:2px solid var(--border)">
+          <span style="font-weight:900">합계</span>
+          <span style="font-weight:900;color:var(--primary);font-size:18px">${fmt(getTotal())}</span>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="resetSession()" style="max-width:240px">
+        🔄 다시 주문하기
+      </button>
+    </div>
+  `;
+}
+
+// ===== ACTIONS =====
+function selectCategory(catId) {
+  state.selectedCategory = catId;
+  state.step = 1;
+  renderScreen();
+}
+
+function addToCart(productId) {
+  const sc = scenarios[state.scenario];
+  let product;
+  for (const cat of Object.values(sc.products)) {
+    const found = cat.find(p => p.id === productId);
+    if (found) { product = found; break; }
+  }
+  if (!product) return;
+
+  const existing = state.cart.find(c => c.id === productId);
+  if (existing) {
+    existing.qty++;
+    showToast(`✅ ${product.name} ${existing.qty}개`);
+  } else {
+    state.cart.push({ ...product, qty: 1 });
+    showToast(`🛒 ${product.name} 담았어요!`);
+  }
+  renderScreen();
+}
+
+function changeQty(id, delta) {
+  const item = state.cart.find(c => c.id === id);
+  if (!item) return;
+  item.qty += delta;
+  if (item.qty <= 0) state.cart = state.cart.filter(c => c.id !== id);
+  renderScreen();
+}
+
+function selectPayment(idx) {
+  state.selectedPayment = idx;
+  renderScreen();
+}
+
+function completePurchase() {
+  state.step = 4;
+  renderScreen();
+  if (state.options.quiz) {
+    setTimeout(() => triggerRecallQuiz(), 1800);
+  }
+}
+
+function goStep(n) {
+  state.step = n;
+  renderScreen();
+}
+
+// ===== RECALL QUIZ =====
+function triggerRecallQuiz() {
+  if (state.cart.length === 0) return;
+  
+  const sc = scenarios[state.scenario];
+  // Pick a random cart item as the correct answer
+  const correct = state.cart[Math.floor(Math.random() * state.cart.length)];
+  
+  // Generate distractors
+  const allProducts = Object.values(sc.products).flat();
+  const distractors = allProducts
+    .filter(p => p.id !== correct.id)
+    .sort(() => Math.random() - 0.5)
+    .slice(0, 3);
+  
+  const choices = [...distractors.map(p => ({...p, isCorrect: false})), {...correct, isCorrect: true}]
+    .sort(() => Math.random() - 0.5);
+  
+  const questionTypes = [
+    { q: '아까 주문한 항목 중에 있었던 것은?', icon: '🧠' },
+    { q: '장바구니에 담았던 것을 골라보세요!', icon: '🛒' },
+    { q: '방금 주문한 내용을 기억하고 있나요?', icon: '💭' }
+  ];
+  const qt = questionTypes[Math.floor(Math.random() * questionTypes.length)];
+  
+  document.getElementById('quiz-title').textContent = qt.q;
+  document.querySelector('.quiz-icon').textContent = qt.icon;
+  document.getElementById('quiz-sub').textContent = '아까 주문한 내용을 떠올려 보세요!';
+  
+  const choicesEl = document.getElementById('quiz-choices');
+  choicesEl.innerHTML = choices.map((c, i) => `
+    <button class="quiz-choice" onclick="answerQuiz(${i}, ${c.isCorrect}, ${choices.length})" data-index="${i}">
+      <span>${c.emoji}</span> ${c.name}
+    </button>
+  `).join('');
+  
+  document.getElementById('quiz-result').className = 'quiz-result';
+  document.getElementById('quiz-result').style.display = 'none';
+  document.getElementById('quiz-next-btn').style.display = 'none';
+  
+  document.getElementById('quiz-overlay').classList.add('show');
+  state.stats.trials++;
+  updateStats();
+}
+
+function answerQuiz(idx, isCorrect, total) {
+  const btns = document.querySelectorAll('.quiz-choice');
+  btns.forEach((b, i) => {
+    b.disabled = true;
+    if (b.dataset.index == idx) {
+      b.classList.add(isCorrect ? 'correct' : 'wrong');
+    }
+    // Show correct answer
+    if (!isCorrect && b.querySelector) {
+      // find correct one
+    }
+  });
+  
+  const res = document.getElementById('quiz-result');
+  if (isCorrect) {
+    res.textContent = '🎉 정답이에요! 기억력이 좋네요!';
+    res.className = 'quiz-result show good';
+    state.stats.correct++;
+  } else {
+    res.textContent = '🤔 아쉬워요! 다음엔 더 잘 기억해봐요!';
+    res.className = 'quiz-result show bad';
+  }
+  res.style.display = 'block';
+  document.getElementById('quiz-next-btn').style.display = 'block';
+  updateStats();
+}
+
+function closeQuiz() {
+  document.getElementById('quiz-overlay').classList.remove('show');
+}
+
+// ===== SIDEBAR CONTROLS =====
+function toggleSidebar() {
+  const sidebar = document.getElementById('sidebar');
+  const main = document.getElementById('main');
+  const btn = document.getElementById('toggle-sidebar');
+  sidebar.classList.toggle('hidden');
+  main.classList.toggle('shifted');
+  btn.classList.toggle('shifted');
+  btn.textContent = sidebar.classList.contains('hidden') ? '⚙️' : '✕';
+}
+
+function setScenario(key, el) {
+  state.scenario = key;
+  state.cart = [];
+  state.step = 0;
+  state.selectedCategory = null;
+  state.selectedPayment = null;
+  
+  document.querySelectorAll('.scenario-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  
+  document.getElementById('scenario-name').textContent = scenarios[key].name;
+  setMission();
+  renderScreen();
+}
+
+function setDiff(level, el) {
+  state.difficulty = level;
+  document.querySelectorAll('.diff-btn').forEach(b => {
+    b.classList.remove('active', 'easy', 'medium', 'hard');
+  });
+  el.classList.add('active', level);
+  
+  const tag = document.getElementById('diff-tag');
+  tag.className = `diff-tag ${level}`;
+  tag.textContent = { easy: '쉬움', medium: '보통', hard: '어려움' }[level];
+  
+  setMission();
+}
+
+function toggleOpt(key, el) {
+  state.options[key] = !state.options[key];
+  el.classList.toggle('on');
+  
+  if (key === 'hide') {
+    updateMissionBar();
+  }
+  if (key === 'mission') {
+    document.getElementById('wm-bar').style.display = state.options.mission ? 'flex' : 'none';
+  }
+}
+
+function setMission() {
+  const sc = scenarios[state.scenario];
+  const missions = sc.missions[state.difficulty];
+  state.mission = missions[Math.floor(Math.random() * missions.length)];
+  updateMissionBar();
+}
+
+function updateMissionBar() {
+  const bar = document.getElementById('wm-bar');
+  const txt = document.getElementById('wm-mission-text');
+  const revBtn = document.getElementById('reveal-btn');
+  
+  txt.textContent = state.mission;
+  
+  if (state.options.hide) {
+    bar.classList.add('hidden-task');
+    revBtn.style.display = 'block';
+    txt.style.filter = 'blur(6px)';
+  } else {
+    bar.classList.remove('hidden-task');
+    revBtn.style.display = 'none';
+    txt.style.filter = 'none';
+  }
+  bar.style.display = state.options.mission ? 'flex' : 'none';
+}
+
+function revealMission() {
+  const txt = document.getElementById('wm-mission-text');
+  const revBtn = document.getElementById('reveal-btn');
+  txt.style.filter = 'none';
+  revBtn.style.display = 'none';
+  setTimeout(() => {
+    if (state.options.hide) {
+      txt.style.filter = 'blur(6px)';
+      revBtn.style.display = 'block';
+    }
+  }, 3000);
+}
+
+function resetSession() {
+  state.cart = [];
+  state.step = 0;
+  state.selectedCategory = null;
+  state.selectedPayment = null;
+  closeQuiz();
+  setMission();
+  renderScreen();
+  showToast('🔄 새 세션 시작!');
+}
+
+function updateStats() {
+  document.getElementById('stat-trials').textContent = state.stats.trials;
+  document.getElementById('stat-correct').textContent = state.stats.correct;
+  const pct = state.stats.trials > 0 ? Math.round(state.stats.correct / state.stats.trials * 100) : 0;
+  document.getElementById('stat-score').textContent = pct + '%';
+}
+
+function showNotes() {
+  const note = prompt('관찰 메모를 입력하세요:');
+  if (note) showToast('📝 메모 저장됨: ' + note.slice(0, 20) + (note.length > 20 ? '...' : ''));
+}
+
+// ===== INIT =====
+setMission();
+renderScreen();
+</script>
+</body>
+</html>
